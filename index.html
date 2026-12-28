@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KISMAT METAL STOCK</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f5f8;color:#172033}
+header{background:#142b4a;color:white;padding:20px}
+header h1{margin:0;font-size:24px}
+header p{margin:7px 0 0;color:#cbd5e1}
+main{max-width:1100px;margin:auto;padding:20px}
+h2{font-size:20px}
+.categories{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.category{padding:18px 10px;border:1px solid #d8dee8;border-radius:10px;background:white;font-weight:bold;cursor:pointer}
+.category.active{background:#1764ad;color:white;border-color:#1764ad}
+.search{width:100%;padding:14px;margin:20px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
+.panel{background:white;padding:18px;border-radius:12px;box-shadow:0 2px 8px #0000000b}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+button{padding:11px 20px;border:0;border-radius:7px;background:#1764ad;color:white;font-weight:bold;cursor:pointer}
+button.sale{background:#b93838}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th,td{padding:13px;border-bottom:1px solid #e5e7eb;text-align:left}
+th{background:#edf2f7}
+.note{color:#64748b;font-size:13px;margin-top:18px}
+@media(max-width:650px){
+ .categories{grid-template-columns:repeat(2,1fr)}
+ main{padding:12px}
+ header h1{font-size:20px}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1>KISMAT METAL STOCK</h1>
+ <p>Stainless Steel Pipe Inventory Management</p>
+</header>
+<main>
+ <h2>Select Stock Grade</h2>
+ <div class="categories">
+  <button class="category active" data-grade="304 Seamless">304 Seamless</button>
+  <button class="category" data-grade="316 Seamless">316 Seamless</button>
+  <button class="category" data-grade="304 Welded">304 Welded</button>
+  <button class="category" data-grade="316 Welded">316 Welded</button>
+ </div>
+ <input class="search" id="search" placeholder="Search OD or Thickness...">
+ <section class="panel">
+  <h2 id="gradeTitle">304 Seamless Stock</h2>
+  <div class="actions">
+   <button type="button" onclick="alert('BUY entry will be connected to the database next.')">+ BUY</button>
+   <button type="button" class="sale" onclick="alert('SALES entry will be connected to the database next.')">− SALES</button>
+  </div>
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>OD</th><th>Thickness</th><th>Length (M)</th><th>Pieces</th><th>KG</th><th>Total Meters</th></tr></thead>
+    <tbody id="stockRows">
+     <tr><td colspan="6">Stock will appear here after database connection.</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <p class="note">Shared live stock connection is the next step. No stock data is saved yet.</p>
+ </section>
+</main>
+<script>
+document.querySelectorAll(".category").forEach(button=>{
+ button.addEventListener("click",()=>{
+  document.querySelectorAll(".category").forEach(b=>b.classList.remove("active"));
+  button.classList.add("active");
+  document.getElementById("gradeTitle").textContent=button.dataset.grade+" Stock";
+ });
+});
+</script>
+</body>
+</html>
