@@ -4,73 +4,151 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KISMAT METAL STOCK</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f3f5f8;color:#172033}
-header{background:#142b4a;color:white;padding:20px}
-header h1{margin:0;font-size:24px}
-header p{margin:7px 0 0;color:#cbd5e1}
-main{max-width:1100px;margin:auto;padding:20px}
-h2{font-size:20px}
-.categories{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.category{padding:18px 10px;border:1px solid #d8dee8;border-radius:10px;background:white;font-weight:bold;cursor:pointer}
-.category.active{background:#1764ad;color:white;border-color:#1764ad}
-.search{width:100%;padding:14px;margin:20px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
-.panel{background:white;padding:18px;border-radius:12px;box-shadow:0 2px 8px #0000000b}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
-button{padding:11px 20px;border:0;border-radius:7px;background:#1764ad;color:white;font-weight:bold;cursor:pointer}
-button.sale{background:#b93838}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:600px}
-th,td{padding:13px;border-bottom:1px solid #e5e7eb;text-align:left}
-th{background:#edf2f7}
-.note{color:#64748b;font-size:13px;margin-top:18px}
-@media(max-width:650px){
- .categories{grid-template-columns:repeat(2,1fr)}
- main{padding:12px}
- header h1{font-size:20px}
-}
+body{margin:0;font-family:Arial;background:#f2f5f8;color:#182536}
+header{background:#102d48;color:white;padding:20px;text-align:center}
+main{max-width:1100px;margin:auto;padding:18px}
+input,button{padding:12px;border:1px solid #cbd5df;border-radius:8px;font-size:15px}
+button{cursor:pointer;background:#124b70;color:white;border:0;margin:4px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.panel{background:white;padding:18px;border-radius:12px;margin:14px 0;box-shadow:0 2px 9px #0001}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grade{padding:16px 5px;font-weight:bold}
+.active{background:#d58a24}
+table{width:100%;border-collapse:collapse;background:white}
+th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}
+#app{display:none}
+#message{padding:10px;color:#9b351c}
+@media(max-width:650px){.grid{grid-template-columns:repeat(2,1fr)}main{padding:10px}table{font-size:13px}th,td{padding:8px}}
 </style>
 </head>
 <body>
 <header>
- <h1>KISMAT METAL STOCK</h1>
- <p>Stainless Steel Pipe Inventory Management</p>
+<h2>KISMAT METAL STOCK</h2>
+<div>Stainless Steel Inventory Management</div>
 </header>
+
 <main>
- <h2>Select Stock Grade</h2>
- <div class="categories">
-  <button class="category active" data-grade="304 Seamless">304 Seamless</button>
-  <button class="category" data-grade="316 Seamless">316 Seamless</button>
-  <button class="category" data-grade="304 Welded">304 Welded</button>
-  <button class="category" data-grade="316 Welded">316 Welded</button>
- </div>
- <input class="search" id="search" placeholder="Search OD or Thickness...">
- <section class="panel">
-  <h2 id="gradeTitle">304 Seamless Stock</h2>
-  <div class="actions">
-   <button type="button" onclick="alert('BUY entry will be connected to the database next.')">+ BUY</button>
-   <button type="button" class="sale" onclick="alert('SALES entry will be connected to the database next.')">− SALES</button>
-  </div>
-  <div class="table-wrap">
-   <table>
-    <thead><tr><th>OD</th><th>Thickness</th><th>Length (M)</th><th>Pieces</th><th>KG</th><th>Total Meters</th></tr></thead>
-    <tbody id="stockRows">
-     <tr><td colspan="6">Stock will appear here after database connection.</td></tr>
-    </tbody>
-   </table>
-  </div>
-  <p class="note">Shared live stock connection is the next step. No stock data is saved yet.</p>
- </section>
+<section id="login" class="panel">
+<h3>Employee Login</h3>
+<input id="email" type="email" placeholder="Email address" style="width:100%;margin-bottom:10px">
+<input id="password" type="password" placeholder="Password" style="width:100%;margin-bottom:10px">
+<button onclick="loginUser()">Login</button>
+<div id="message"></div>
+</section>
+
+<section id="app">
+<div class="panel">
+<strong id="who"></strong>
+<button onclick="logoutUser()" style="float:right">Logout</button>
+</div>
+
+<div class="grid panel">
+<button class="grade active" onclick="chooseGrade('304 Seamless',this)">304 Seamless</button>
+<button class="grade" onclick="chooseGrade('316 Seamless',this)">316 Seamless</button>
+<button class="grade" onclick="chooseGrade('304 Welded',this)">304 Welded</button>
+<button class="grade" onclick="chooseGrade('316 Welded',this)">316 Welded</button>
+</div>
+
+<div class="panel">
+<h3 id="gradeTitle">304 Seamless</h3>
+<input id="search" placeholder="Search OD or Thickness" style="width:100%" oninput="renderStock()">
+<p id="status">Loading stock...</p>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>OD</th><th>Thickness</th><th>Length (M)</th><th>Pieces</th><th>KG</th><th>Total M</th></tr></thead>
+<tbody id="stockRows"></tbody>
+</table>
+</div>
+<p><button disabled>BUY — Setup pending</button><button disabled>SALES — Setup pending</button></p>
+</div>
+</section>
 </main>
+
 <script>
-document.querySelectorAll(".category").forEach(button=>{
- button.addEventListener("click",()=>{
-  document.querySelectorAll(".category").forEach(b=>b.classList.remove("active"));
-  button.classList.add("active");
-  document.getElementById("gradeTitle").textContent=button.dataset.grade+" Stock";
+const SUPABASE_URL = "https://ffbkwdbscqwoitpjneoh.supabase.co";
+const SUPABASE_KEY = "sb_publishable__CQD2Za_qKusw8e8X6iOFw_KB7GG2qn";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let currentGrade = "304 Seamless";
+let stock = [];
+let categories = [];
+
+function message(t){document.getElementById("message").textContent=t}
+
+async function loginUser(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ if(!email||!password){message("Enter email and password.");return}
+ message("Signing in...");
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){message(error.message);return}
+ await showApp(data.user);
+}
+
+async function showApp(user){
+ document.getElementById("login").style.display="none";
+ document.getElementById("app").style.display="block";
+ const {data:profile,error:pError}=await db.from("profiles")
+   .select("employee_name,role").eq("id",user.id).maybeSingle();
+ document.getElementById("who").textContent=
+   (profile?.employee_name||user.email)+" — "+(profile?.role||"User");
+ await loadCategories();
+ await loadStock();
+}
+
+async function loadCategories(){
+ const {data,error}=await db.from("stock_categories").select("*");
+ if(error){document.getElementById("status").textContent="Category error: "+error.message;return}
+ categories=data||[];
+}
+
+async function loadStock(){
+ document.getElementById("status").textContent="Loading stock...";
+ const {data,error}=await db.from("stock_items")
+  .select("id,category_id,od,thickness,length_m,pieces,kg,total_meters");
+ if(error){document.getElementById("status").textContent="Stock error: "+error.message;return}
+ stock=data||[];
+ renderStock();
+}
+
+function chooseGrade(name,button){
+ currentGrade=name;
+ document.getElementById("gradeTitle").textContent=name;
+ document.querySelectorAll(".grade").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+ renderStock();
+}
+
+function renderStock(){
+ const category=categories.find(c=>
+  String(c.name||c.category_name||"").toLowerCase()===currentGrade.toLowerCase());
+ const query=document.getElementById("search").value.trim().toLowerCase();
+ const rows=stock.filter(s=>{
+  const inCategory=category && s.category_id===category.id;
+  const match=(String(s.od).toLowerCase().includes(query)||
+   String(s.thickness).toLowerCase().includes(query));
+  return inCategory&&match;
  });
-});
+ document.getElementById("stockRows").innerHTML=rows.map(s=>
+ `<tr><td>${s.od??""}</td><td>${s.thickness??""}</td>
+ <td>${s.length_m??""}</td><td>${s.pieces??0}</td>
+ <td>${s.kg??0}</td><td>${s.total_meters??0}</td></tr>`
+ ).join("");
+ document.getElementById("status").textContent=rows.length+" stock rows";
+}
+
+async function logoutUser(){
+ await db.auth.signOut();
+ location.reload();
+}
+
+(async()=>{
+ const {data}=await db.auth.getSession();
+ if(data.session) await showApp(data.session.user);
+})();
 </script>
 </body>
 </html>
