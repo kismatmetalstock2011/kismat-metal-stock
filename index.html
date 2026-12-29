@@ -2,253 +2,282 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KISMAT METAL STOCK</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f2f5f8;color:#182536}
-header{background:#102d48;color:white;padding:20px;text-align:center}
+body{margin:0;background:#f3f5f8;font-family:Arial,sans-serif;color:#172033}
+header{background:#102b50;color:white;padding:17px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:20px;margin:0}
 main{max-width:1100px;margin:auto;padding:18px}
-input,button{padding:12px;border:1px solid #cbd5df;border-radius:8px;font-size:15px}
-button{cursor:pointer;background:#124b70;color:white;border:0;margin:4px}
+.card{background:white;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0001}
+input,select,button{padding:11px;border:1px solid #ccd3dd;border-radius:7px;font-size:15px}
+input,select{width:100%;margin:5px 0 12px}
+button{background:#174b83;color:white;border:0;cursor:pointer;font-weight:bold}
 button:disabled{opacity:.5;cursor:not-allowed}
-.panel{background:white;padding:18px;border-radius:12px;margin:14px 0;box-shadow:0 2px 9px #0001}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.grade{padding:16px 5px;font-weight:bold}
-.active{background:#d58a24}
-table{width:100%;border-collapse:collapse;background:white}
-th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}
-#app{display:none}
-#message{padding:10px;color:#9b351c}
-.userbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.userbar button{margin:0;flex-shrink:0}
-@media(max-width:650px){
- .grid{grid-template-columns:repeat(2,1fr)}
- main{padding:10px}
- table{font-size:13px}
- th,td{padding:8px}
-}
+.secondary{background:#65758b}
+.danger{background:#b52b37}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tabs button{min-height:55px}
+.tabs button.active{background:#0b725c}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{flex:1}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:11px 9px;border-bottom:1px solid #e3e7ed;text-align:left}
+th{background:#edf2f7}
+.tablewrap{overflow-x:auto}
+.small{font-size:13px;color:#687487}
+.hidden{display:none}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+label{font-size:13px;font-weight:bold}
+#message{padding:10px;border-radius:7px;margin:10px 0}
+@media(max-width:650px){.tabs{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
 </style>
 </head>
 <body>
 <header>
-<h2>KISMAT METAL STOCK</h2>
-<div>Stainless Steel Inventory Management</div>
+  <h1>KISMAT METAL STOCK</h1>
+  <div id="userbar" class="hidden">
+    <span id="who"></span>
+    <button class="secondary" onclick="logout()">Logout</button>
+  </div>
 </header>
 
 <main>
-<section id="login" class="panel">
-<h3>Employee Login</h3>
-<input id="email" type="email" autocomplete="username"
- placeholder="Email address" style="width:100%;margin-bottom:10px">
-<input id="password" type="password" autocomplete="current-password"
- placeholder="Password" style="width:100%;margin-bottom:10px">
-<button id="loginButton" onclick="loginUser()">Login</button>
-<div id="message"></div>
+<div id="message" class="hidden"></div>
+
+<section id="login" class="card">
+  <h2>Employee Login</h2>
+  <label>Email</label>
+  <input id="email" type="email" placeholder="Enter your email">
+  <label>Password</label>
+  <input id="password" type="password" placeholder="Enter your password">
+  <button onclick="login()">Login</button>
 </section>
 
-<section id="app">
-<div class="panel userbar">
-<strong id="who"></strong>
-<button onclick="logoutUser()">Logout</button>
-</div>
+<section id="app" class="hidden">
+  <div class="card">
+    <div class="tabs" id="tabs"></div>
+  </div>
 
-<div class="grid panel">
-<button class="grade active" onclick="chooseGrade('304 Seamless',this)">304 Seamless</button>
-<button class="grade" onclick="chooseGrade('316 Seamless',this)">316 Seamless</button>
-<button class="grade" onclick="chooseGrade('304 Welded',this)">304 Welded</button>
-<button class="grade" onclick="chooseGrade('316 Welded',this)">316 Welded</button>
-</div>
+  <div class="card">
+    <h3>Search Stock</h3>
+    <input id="search" placeholder="Search OD or Thickness (example: 21 or 2.7)" oninput="renderStock()">
+    <div class="small">Stock is sorted by OD, Thickness and Length — smallest to largest.</div>
+  </div>
 
-<div class="panel">
-<h3 id="gradeTitle">304 Seamless</h3>
-<input id="search" placeholder="Search OD or Thickness"
- style="width:100%" oninput="renderStock()">
-<p id="status">Loading stock...</p>
-<div style="overflow-x:auto">
-<table>
-<thead>
-<tr>
-<th>OD</th><th>Thickness</th><th>Length (M)</th>
-<th>Pieces</th><th>KG</th><th>Total M</th>
-</tr>
-</thead>
-<tbody id="stockRows"></tbody>
-</table>
-</div>
-<p>
-<button disabled>BUY — Setup pending</button>
-<button disabled>SALES — Setup pending</button>
-</p>
-</div>
+  <div class="card">
+    <div class="actions">
+      <button onclick="openMovement('purchase')">＋ BUY</button>
+      <button onclick="openMovement('sale')">− SALES</button>
+      <button class="secondary" onclick="loadStock()">Refresh</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 id="stockheading">Stock</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>OD</th><th>Thickness</th><th>Length (m)</th><th>Pieces</th><th>KG</th><th>Total Meters</th></tr></thead>
+        <tbody id="stockbody"></tbody>
+      </table>
+    </div>
+    <p class="small">Pieces are the primary stock quantity. Total meters are calculated from pieces × pipe length.</p>
+  </div>
+
+  <div class="card">
+    <h3>Stock History</h3>
+    <button class="secondary" onclick="loadHistory()">Refresh History</button>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Date</th><th>Type</th><th>OD / Thickness</th><th>Pieces</th><th>KG</th><th>Party</th><th>Challan</th><th>Employee</th></tr></thead>
+        <tbody id="historybody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="employeePanel" class="card hidden">
+    <h3>Employee Management</h3>
+    <p class="small">This section is visible only to the two authorised account managers. Profile changes are still checked by Supabase permissions.</p>
+    <button class="secondary" onclick="loadEmployees()">Refresh Employees</button>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Employee</th><th>Role</th></tr></thead>
+        <tbody id="employeebody"></tbody>
+      </table>
+    </div>
+  </div>
 </section>
 </main>
+
+<div id="movementModal" class="card hidden" style="max-width:650px;margin:15px auto">
+  <h3 id="movementTitle">BUY</h3>
+  <label>Select Stock Item</label>
+  <select id="itemSelect"></select>
+  <div class="grid">
+    <div><label>Pieces (mandatory)</label><input id="movePieces" type="number" min="1" step="1" placeholder="Number of pieces"></div>
+    <div><label>KG (optional)</label><input id="moveKg" type="number" min="0.001" step="0.001" placeholder="Weight in KG"></div>
+    <div><label>Date</label><input id="moveDate" type="date"></div>
+    <div><label>Party Name (optional)</label><input id="party" placeholder="Party name"></div>
+  </div>
+  <label>Challan Number (optional)</label>
+  <input id="challan" placeholder="Challan number">
+  <div class="actions">
+    <button onclick="saveMovement()">Save Entry</button>
+    <button class="secondary" onclick="closeMovement()">Cancel</button>
+  </div>
+  <p class="small">Meters are calculated automatically using Pieces × Length of the selected pipe.</p>
+</div>
 
 <script>
 const SUPABASE_URL = "https://ffbkwdbscqwoitpjneoh.supabase.co";
 const SUPABASE_KEY = "sb_publishable__CQD2Za_qKusw8e8X6iOFw_KB7GG2qn";
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-let currentGrade = "304 Seamless";
-let stock = [];
-let categories = [];
+const ADMIN_ID = "1b148024-d7bd-4559-a667-ed5562521aae";
+const KISMAT_ID = "bf5dd057-2513-4c21-bed7-e254911c264e";
 
-function message(t){
- document.getElementById("message").textContent=t;
+let user=null, profile=null, categories=[], items=[], selectedCategory=null, movementType="purchase";
+
+function message(text,error=false){
+ const el=document.getElementById("message");
+ el.textContent=text;el.classList.remove("hidden");
+ el.style.background=error?"#ffe5e5":"#e1f5e9";
+ el.style.color=error?"#8d1e1e":"#145c36";
 }
+function hideMessage(){document.getElementById("message").classList.add("hidden")}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function catName(c){return c.name||c.category_name||c.grade||c.title||c.category||"Grade"}
+function fmt(v){return v===null||v===undefined?"—":Number(v).toLocaleString("en-IN",{maximumFractionDigits:3})}
 
-function showLogin(text=""){
- document.getElementById("app").style.display="none";
- document.getElementById("login").style.display="block";
- message(text);
-}
-
-async function loginUser(){
+async function login(){
+ hideMessage();
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
- const button=document.getElementById("loginButton");
-
- if(!email||!password){
-  message("Enter email and password.");
-  return;
- }
-
- button.disabled=true;
- message("Signing in...");
-
+ if(!email||!password)return message("Enter email and password.",true);
  const {data,error}=await db.auth.signInWithPassword({email,password});
- button.disabled=false;
-
- if(error){
-  message("Login failed: "+error.message);
-  return;
- }
-
- await showApp(data.user);
+ if(error)return message(error.message,true);
+ user=data.user;
+ await startApp();
 }
-
-async function showApp(user){
- showLogin("Checking account...");
-
- const {data:profile,error}=await db.from("profiles")
-  .select("employee_name,role")
-  .eq("id",user.id)
-  .maybeSingle();
-
- if(error||!profile||!profile.employee_name||
-   !["admin","owner","employee"].includes(profile.role)){
-  await db.auth.signOut();
-  showLogin("This account is not assigned to an employee. Please contact Admin.");
-  return;
+async function startApp(){
+ const {data,error}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();
+ if(error||!data||!data.employee_name){
+  await db.auth.signOut();user=null;
+  return message("Your employee profile is not active. Please contact the administrator.",true);
  }
-
- document.getElementById("login").style.display="none";
- document.getElementById("app").style.display="block";
- document.getElementById("who").textContent=
-  profile.employee_name+" — "+profile.role;
-
+ profile=data;
+ document.getElementById("login").classList.add("hidden");
+ document.getElementById("app").classList.remove("hidden");
+ document.getElementById("userbar").classList.remove("hidden");
+ document.getElementById("who").textContent=profile.employee_name+" — "+profile.role;
+ if(user.id===ADMIN_ID||user.id===KISMAT_ID)document.getElementById("employeePanel").classList.remove("hidden");
  await loadCategories();
  await loadStock();
+ await loadHistory();
+ db.channel("stock-live-"+user.id)
+  .on("postgres_changes",{event:"*",schema:"public",table:"stock_items"},()=>loadStock())
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"stock_movements"},()=>loadHistory())
+  .subscribe();
 }
-
+async function logout(){
+ await db.auth.signOut();location.reload();
+}
 async function loadCategories(){
  const {data,error}=await db.from("stock_categories").select("*");
-
- if(error){
-  document.getElementById("status").textContent=
-   "Category error: "+error.message;
-  return;
- }
+ if(error)return message("Could not load grades: "+error.message,true);
  categories=data||[];
+ const preferred=["304 Seamless","316 Seamless","304 Welded","316 Welded"];
+ categories.sort((a,b)=>preferred.indexOf(catName(a))-preferred.indexOf(catName(b)));
+ if(!categories.length)return message("No stock grades found in Supabase.",true);
+ if(!selectedCategory)selectedCategory=categories[0].id;
+ renderTabs();
 }
-
+function renderTabs(){
+ document.getElementById("tabs").innerHTML=categories.map(c=>
+ `<button class="${c.id===selectedCategory?"active":""}" onclick="chooseCategory('${esc(c.id)}')">${esc(catName(c))}</button>`
+ ).join("");
+}
+function chooseCategory(id){selectedCategory=id;renderTabs();renderStock()}
 async function loadStock(){
- document.getElementById("status").textContent="Loading stock...";
-
- const {data,error}=await db.from("stock_items")
-  .select("id,category_id,od,thickness,length_m,pieces,kg,total_meters");
-
- if(error){
-  document.getElementById("status").textContent=
-   "Stock error: "+error.message;
-  return;
- }
-
- stock=data||[];
+ const {data,error}=await db.from("stock_items").select("*");
+ if(error)return message("Stock load error: "+error.message,true);
+ items=data||[];
  renderStock();
 }
-
-function chooseGrade(name,button){
- currentGrade=name;
- document.getElementById("gradeTitle").textContent=name;
- document.querySelectorAll(".grade").forEach(b=>
-  b.classList.remove("active"));
- button.classList.add("active");
- renderStock();
-}
-
 function renderStock(){
- const category=categories.find(c=>
-  String(c.name||c.category_name||"").toLowerCase()
-  ===currentGrade.toLowerCase());
-
- const query=document.getElementById("search").value.trim().toLowerCase();
-
- const rows=stock.filter(s=>{
-  const inCategory=category&&s.category_id===category.id;
-  const match=String(s.od??"").toLowerCase().includes(query)||
-   String(s.thickness??"").toLowerCase().includes(query);
-  return inCategory&&match;
- });
-
- const tbody=document.getElementById("stockRows");
- tbody.replaceChildren();
-
- rows.forEach(s=>{
-  const tr=document.createElement("tr");
-  [
-   s.od??"",
-   s.thickness??"",
-   s.length_m??"",
-   s.pieces??0,
-   s.kg??0,
-   s.total_meters??0
-  ].forEach(value=>{
-   const td=document.createElement("td");
-   td.textContent=String(value);
-   tr.appendChild(td);
-  });
-  tbody.appendChild(tr);
- });
-
- document.getElementById("status").textContent=
-  rows.length+" stock rows";
+ const search=document.getElementById("search").value.trim().toLowerCase();
+ const category=categories.find(c=>c.id===selectedCategory);
+ document.getElementById("stockheading").textContent=category?catName(category)+" Stock":"Stock";
+ const rows=items.filter(x=>String(x.category_id)===String(selectedCategory))
+ .filter(x=>!search||String(x.od).includes(search)||String(x.thickness).includes(search))
+ .sort((a,b)=>Number(a.od)-Number(b.od)||Number(a.thickness)-Number(b.thickness)||Number(a.length_m)-Number(b.length_m));
+ document.getElementById("stockbody").innerHTML=rows.length?rows.map(x=>
+ `<tr><td>${esc(x.od)}</td><td>${esc(x.thickness)}</td><td>${fmt(x.length_m)}</td><td><b>${fmt(x.pieces)}</b></td><td>${fmt(x.kg)}</td><td>${fmt(x.total_meters)}</td></tr>`
+ ).join(""):`<tr><td colspan="6">No matching stock items.</td></tr>`;
 }
-
-async function logoutUser(){
- await db.auth.signOut();
- stock=[];
- categories=[];
- showLogin("You have been logged out.");
+function openMovement(type){
+ if(!items.length)return message("No stock items are available yet. Add stock item records in Supabase first.",true);
+ movementType=type;
+ const list=items.filter(x=>String(x.category_id)===String(selectedCategory))
+ .sort((a,b)=>Number(a.od)-Number(b.od)||Number(a.thickness)-Number(b.thickness)||Number(a.length_m)-Number(b.length_m));
+ if(!list.length)return message("There are no items in this grade.",true);
+ document.getElementById("movementTitle").textContent=type==="purchase"?"BUY — Incoming Stock":"SALES — Outgoing Stock";
+ document.getElementById("itemSelect").innerHTML=list.map(x=>
+ `<option value="${esc(x.id)}">${esc(x.od)} OD / ${esc(x.thickness)} mm / ${esc(x.length_m)} m — ${esc(x.pieces)} pcs available</option>`
+ ).join("");
+ document.getElementById("movePieces").value="";
+ document.getElementById("moveKg").value="";
+ document.getElementById("party").value="";
+ document.getElementById("challan").value="";
+ document.getElementById("moveDate").value=new Date().toISOString().slice(0,10);
+ document.getElementById("movementModal").classList.remove("hidden");
 }
-
-db.auth.onAuthStateChange((event,session)=>{
- if(event==="SIGNED_OUT"){
-  showLogin("Please log in.");
- }
+function closeMovement(){document.getElementById("movementModal").classList.add("hidden")}
+async function saveMovement(){
+ const itemId=document.getElementById("itemSelect").value;
+ const pieces=Number(document.getElementById("movePieces").value);
+ const kgText=document.getElementById("moveKg").value.trim();
+ const kg=kgText===""?null:Number(kgText);
+ if(!Number.isInteger(pieces)||pieces<=0)return message("Pieces are mandatory. Enter a whole number greater than zero.",true);
+ if(kg!==null&&(!Number.isFinite(kg)||kg<=0))return message("KG must be greater than zero.",true);
+ const payload={
+  item_id:Number(itemId),
+  movement_type:movementType,
+  movement_date:document.getElementById("moveDate").value,
+  pieces:pieces,
+  kg:kg,
+  party_name:document.getElementById("party").value.trim()||null,
+  challan_number:document.getElementById("challan").value.trim()||null
+ };
+ const {error}=await db.from("stock_movements").insert(payload);
+ if(error)return message("Entry not saved: "+error.message,true);
+ closeMovement();
+ message(movementType==="purchase"?"BUY entry saved successfully.":"SALES entry saved successfully.");
+ await loadStock();await loadHistory();
+}
+async function loadHistory(){
+ const {data,error}=await db.from("stock_movements").select("*").order("created_at",{ascending:false}).limit(200);
+ if(error)return message("History error: "+error.message,true);
+ const rows=data||[];
+ document.getElementById("historybody").innerHTML=rows.length?rows.map(m=>{
+  const item=items.find(x=>String(x.id)===String(m.item_id));
+  const itemText=item?item.od+" / "+item.thickness:"Item "+m.item_id;
+  return `<tr><td>${esc(m.movement_date||"")}</td><td>${m.movement_type==="purchase"?"BUY":"SALES"}</td><td>${esc(itemText)}</td><td>${fmt(m.pieces)}</td><td>${fmt(m.kg)}</td><td>${esc(m.party_name||"—")}</td><td>${esc(m.challan_number||"—")}</td><td>${esc(m.employee_name_snapshot||"—")}</td></tr>`;
+ }).join(""):`<tr><td colspan="8">No history available.</td></tr>`;
+}
+async function loadEmployees(){
+ if(user.id!==ADMIN_ID&&user.id!==KISMAT_ID)return message("Not authorised.",true);
+ const {data,error}=await db.from("profiles").select("id,employee_name,role").order("employee_name");
+ if(error)return message("Employee list error: "+error.message,true);
+ document.getElementById("employeebody").innerHTML=(data||[]).map(p=>
+ `<tr><td>${esc(p.employee_name||"Unnamed")}</td><td>${esc(p.role)}</td></tr>`
+ ).join("");
+}
+db.auth.getSession().then(async({data})=>{
+ if(data.session){user=data.session.user;await startApp()}
 });
-
-(async()=>{
- const {data,error}=await db.auth.getSession();
- if(error){
-  showLogin("Could not check login session.");
-  return;
- }
- if(data.session){
-  await showApp(data.session.user);
- }
-})();
 </script>
 </body>
 </html>
