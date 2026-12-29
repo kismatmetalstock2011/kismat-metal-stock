@@ -7,7 +7,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f2f5f8;color:#182536}
+body{margin:0;font-family:Arial,sans-serif;background:#f2f5f8;color:#182536}
 header{background:#102d48;color:white;padding:20px;text-align:center}
 main{max-width:1100px;margin:auto;padding:18px}
 input,button{padding:12px;border:1px solid #cbd5df;border-radius:8px;font-size:15px}
@@ -21,7 +21,14 @@ table{width:100%;border-collapse:collapse;background:white}
 th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}
 #app{display:none}
 #message{padding:10px;color:#9b351c}
-@media(max-width:650px){.grid{grid-template-columns:repeat(2,1fr)}main{padding:10px}table{font-size:13px}th,td{padding:8px}}
+.userbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.userbar button{margin:0;flex-shrink:0}
+@media(max-width:650px){
+ .grid{grid-template-columns:repeat(2,1fr)}
+ main{padding:10px}
+ table{font-size:13px}
+ th,td{padding:8px}
+}
 </style>
 </head>
 <body>
@@ -33,16 +40,18 @@ th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}
 <main>
 <section id="login" class="panel">
 <h3>Employee Login</h3>
-<input id="email" type="email" placeholder="Email address" style="width:100%;margin-bottom:10px">
-<input id="password" type="password" placeholder="Password" style="width:100%;margin-bottom:10px">
-<button onclick="loginUser()">Login</button>
+<input id="email" type="email" autocomplete="username"
+ placeholder="Email address" style="width:100%;margin-bottom:10px">
+<input id="password" type="password" autocomplete="current-password"
+ placeholder="Password" style="width:100%;margin-bottom:10px">
+<button id="loginButton" onclick="loginUser()">Login</button>
 <div id="message"></div>
 </section>
 
 <section id="app">
-<div class="panel">
+<div class="panel userbar">
 <strong id="who"></strong>
-<button onclick="logoutUser()" style="float:right">Logout</button>
+<button onclick="logoutUser()">Logout</button>
 </div>
 
 <div class="grid panel">
@@ -54,15 +63,24 @@ th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}
 
 <div class="panel">
 <h3 id="gradeTitle">304 Seamless</h3>
-<input id="search" placeholder="Search OD or Thickness" style="width:100%" oninput="renderStock()">
+<input id="search" placeholder="Search OD or Thickness"
+ style="width:100%" oninput="renderStock()">
 <p id="status">Loading stock...</p>
 <div style="overflow-x:auto">
 <table>
-<thead><tr><th>OD</th><th>Thickness</th><th>Length (M)</th><th>Pieces</th><th>KG</th><th>Total M</th></tr></thead>
+<thead>
+<tr>
+<th>OD</th><th>Thickness</th><th>Length (M)</th>
+<th>Pieces</th><th>KG</th><th>Total M</th>
+</tr>
+</thead>
 <tbody id="stockRows"></tbody>
 </table>
 </div>
-<p><button disabled>BUY — Setup pending</button><button disabled>SALES — Setup pending</button></p>
+<p>
+<button disabled>BUY — Setup pending</button>
+<button disabled>SALES — Setup pending</button>
+</p>
 </div>
 </section>
 </main>
@@ -76,40 +94,87 @@ let currentGrade = "304 Seamless";
 let stock = [];
 let categories = [];
 
-function message(t){document.getElementById("message").textContent=t}
+function message(t){
+ document.getElementById("message").textContent=t;
+}
+
+function showLogin(text=""){
+ document.getElementById("app").style.display="none";
+ document.getElementById("login").style.display="block";
+ message(text);
+}
 
 async function loginUser(){
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
- if(!email||!password){message("Enter email and password.");return}
+ const button=document.getElementById("loginButton");
+
+ if(!email||!password){
+  message("Enter email and password.");
+  return;
+ }
+
+ button.disabled=true;
  message("Signing in...");
+
  const {data,error}=await db.auth.signInWithPassword({email,password});
- if(error){message(error.message);return}
+ button.disabled=false;
+
+ if(error){
+  message("Login failed: "+error.message);
+  return;
+ }
+
  await showApp(data.user);
 }
 
 async function showApp(user){
+ showLogin("Checking account...");
+
+ const {data:profile,error}=await db.from("profiles")
+  .select("employee_name,role")
+  .eq("id",user.id)
+  .maybeSingle();
+
+ if(error||!profile||!profile.employee_name||
+   !["admin","owner","employee"].includes(profile.role)){
+  await db.auth.signOut();
+  showLogin("This account is not assigned to an employee. Please contact Admin.");
+  return;
+ }
+
  document.getElementById("login").style.display="none";
  document.getElementById("app").style.display="block";
- const {data:profile,error:pError}=await db.from("profiles")
-   .select("employee_name,role").eq("id",user.id).maybeSingle();
  document.getElementById("who").textContent=
-   (profile?.employee_name||user.email)+" — "+(profile?.role||"User");
+  profile.employee_name+" — "+profile.role;
+
  await loadCategories();
  await loadStock();
 }
 
 async function loadCategories(){
  const {data,error}=await db.from("stock_categories").select("*");
- if(error){document.getElementById("status").textContent="Category error: "+error.message;return}
+
+ if(error){
+  document.getElementById("status").textContent=
+   "Category error: "+error.message;
+  return;
+ }
  categories=data||[];
 }
 
 async function loadStock(){
  document.getElementById("status").textContent="Loading stock...";
+
  const {data,error}=await db.from("stock_items")
   .select("id,category_id,od,thickness,length_m,pieces,kg,total_meters");
- if(error){document.getElementById("status").textContent="Stock error: "+error.message;return}
+
+ if(error){
+  document.getElementById("status").textContent=
+   "Stock error: "+error.message;
+  return;
+ }
+
  stock=data||[];
  renderStock();
 }
@@ -117,37 +182,72 @@ async function loadStock(){
 function chooseGrade(name,button){
  currentGrade=name;
  document.getElementById("gradeTitle").textContent=name;
- document.querySelectorAll(".grade").forEach(b=>b.classList.remove("active"));
+ document.querySelectorAll(".grade").forEach(b=>
+  b.classList.remove("active"));
  button.classList.add("active");
  renderStock();
 }
 
 function renderStock(){
  const category=categories.find(c=>
-  String(c.name||c.category_name||"").toLowerCase()===currentGrade.toLowerCase());
+  String(c.name||c.category_name||"").toLowerCase()
+  ===currentGrade.toLowerCase());
+
  const query=document.getElementById("search").value.trim().toLowerCase();
+
  const rows=stock.filter(s=>{
-  const inCategory=category && s.category_id===category.id;
-  const match=(String(s.od).toLowerCase().includes(query)||
-   String(s.thickness).toLowerCase().includes(query));
+  const inCategory=category&&s.category_id===category.id;
+  const match=String(s.od??"").toLowerCase().includes(query)||
+   String(s.thickness??"").toLowerCase().includes(query);
   return inCategory&&match;
  });
- document.getElementById("stockRows").innerHTML=rows.map(s=>
- `<tr><td>${s.od??""}</td><td>${s.thickness??""}</td>
- <td>${s.length_m??""}</td><td>${s.pieces??0}</td>
- <td>${s.kg??0}</td><td>${s.total_meters??0}</td></tr>`
- ).join("");
- document.getElementById("status").textContent=rows.length+" stock rows";
+
+ const tbody=document.getElementById("stockRows");
+ tbody.replaceChildren();
+
+ rows.forEach(s=>{
+  const tr=document.createElement("tr");
+  [
+   s.od??"",
+   s.thickness??"",
+   s.length_m??"",
+   s.pieces??0,
+   s.kg??0,
+   s.total_meters??0
+  ].forEach(value=>{
+   const td=document.createElement("td");
+   td.textContent=String(value);
+   tr.appendChild(td);
+  });
+  tbody.appendChild(tr);
+ });
+
+ document.getElementById("status").textContent=
+  rows.length+" stock rows";
 }
 
 async function logoutUser(){
  await db.auth.signOut();
- location.reload();
+ stock=[];
+ categories=[];
+ showLogin("You have been logged out.");
 }
 
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==="SIGNED_OUT"){
+  showLogin("Please log in.");
+ }
+});
+
 (async()=>{
- const {data}=await db.auth.getSession();
- if(data.session) await showApp(data.session.user);
+ const {data,error}=await db.auth.getSession();
+ if(error){
+  showLogin("Could not check login session.");
+  return;
+ }
+ if(data.session){
+  await showApp(data.session.user);
+ }
 })();
 </script>
 </body>
