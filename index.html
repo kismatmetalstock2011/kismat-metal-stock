@@ -32,15 +32,79 @@ label{font-weight:bold;font-size:13px}
 .small{font-size:13px;color:#657287}
 #message{padding:11px;border-radius:7px;margin:10px 0}
 @media(max-width:650px){.tabs{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+.header-inner{
+display:grid;
+grid-template-columns:1fr auto 1fr;
+align-items:center;
+width:100%;
+gap:10px;
+}
+.menu-wrap{position:relative;justify-self:start}
+.menu-btn{font-size:24px;padding:6px 12px}
+.header-title{
+position:absolute;
+left:50%;
+transform:translateX(-50%);
+white-space:nowrap;
+font-size:20px;
+margin:0;
+}
+.user-info{
+justify-self:end;
+text-align:right;
+white-space:nowrap;
+}
+.user-name{font-size:14px;font-weight:bold;white-space:nowrap}
+.user-role{font-size:12px;color:#d5e2f0}
+.menu-panel{
+position:absolute;
+top:45px;
+left:0;
+z-index:1000;
+min-width:210px;
+background:white;
+padding:8px;
+border-radius:8px;
+box-shadow:0 4px 14px #0003;
+}
+.menu-panel button{
+display:block;
+width:100%;
+text-align:left;
+margin:4px 0;
+}
+@media(max-width:650px){
+.header-title{font-size:15px}
+.user-name{font-size:11px}
+.user-role{font-size:10px}
+.header-inner{gap:4px}
+.menu-btn{padding:5px;font-size:21px}
+}
 </style>
 </head>
-<body>
-<header>
-<h1>KISMAT METAL STOCK</h1>
-<div id="userbar" class="hidden">
-<span id="who"></span>
-<button class="secondary" onclick="logout()">Logout</button>
-</div>
+<body><header>
+  <div class="header-inner">
+
+    <div class="menu-wrap">
+      <button class="menu-btn" onclick="document.getElementById('menuPanel').classList.toggle('hidden')">☰</button>
+
+      <div id="menuPanel" class="menu-panel hidden">
+        <button onclick="document.getElementById('menuPanel').classList.add('hidden');loadHistory();document.querySelector('#historybody').closest('.card').scrollIntoView({behavior:'smooth'})">Stock History</button>
+
+        <button onclick="document.getElementById('menuPanel').classList.add('hidden');loadEmployees();document.getElementById('employeePanel').scrollIntoView({behavior:'smooth'})">Employee Management</button>
+
+        <button onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <h1 class="header-title">KISMAT METAL STOCK</h1>
+
+    <div id="userbar" class="user-info hidden">
+      <div id="who" class="user-name"></div>
+      <div id="userrole" class="user-role"></div>
+    </div>
+
+  </div>
 </header>
 <main>
 <div id="message" class="hidden"></div>
@@ -186,8 +250,8 @@ return msg("Employee profile not active. Contact administrator.",true);
 profile=data;
 document.getElementById("login").classList.add("hidden");
 document.getElementById("app").classList.remove("hidden");
-document.getElementById("userbar").classList.remove("hidden");
-document.getElementById("who").textContent=profile.employee_name+" — "+profile.role;
+document.getElementById("userbar").classList.remove("hidden");document.getElementById("who").textContent=profile.employee_name;
+document.getElementById("userrole").textContent=profile.role.charAt(0).toUpperCase()+profile.role.slice(1);
 if(SIZE_USERS.includes(user.id))document.getElementById("addSizeBtn").classList.remove("hidden");
 if(user.id===SIZE_USERS[0]||user.id===SIZE_USERS[1])document.getElementById("employeePanel").classList.remove("hidden");
 await loadCategories();
