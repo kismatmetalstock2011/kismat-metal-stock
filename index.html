@@ -19,6 +19,20 @@ input,select{border:1px solid #cbd3df;width:100%;margin:5px 0 12px}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .tabs button{min-height:52px}
 .tabs button.active{background:#08745b;outline:3px solid #b5e5d5}
+.search-box{
+display:flex;
+gap:8px;
+flex-wrap:wrap;
+margin-top:8px;
+}
+.search-box button{
+flex:1;
+min-height:42px;
+}
+.search-box button.active{
+background:#08745b;
+outline:3px solid #b5e5d5;
+}  
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .actions button{flex:1}
 .secondary{background:#65758b}
@@ -126,7 +140,12 @@ margin:4px 0;
 
 <div class="card">
 <h3>Search Stock</h3>
-<input id="search" placeholder="Search OD or Thickness" oninput="renderStock()">
+  
+<div class="search-box">
+  <input id="search" placeholder="Search OD or Thickness" oninput="renderStock()">
+  <button id="odSearchBtn" class="active" onclick="setSearchMode('od')">OD Search</button>
+  <button id="thicknessSearchBtn" onclick="setSearchMode('thickness')">Thickness Search</button>
+</div>
 <div class="small">Sorted by OD → Thickness → Length, smallest to largest.</div>
 </div>
 
@@ -289,12 +308,21 @@ let {data,error}=await db.from("stock_items").select("*");
 if(error)return msg("Stock error: "+error.message,true);
 items=data||[];renderStock();
 }
+  let searchMode="od";
+
+function setSearchMode(mode){
+  searchMode=mode;
+  document.getElementById("odSearchBtn").classList.toggle("active",mode==="od");
+  document.getElementById("thicknessSearchBtn").classList.toggle("active",mode==="thickness");
+  document.getElementById("search").value="";
+  renderStock();
+}
 function renderStock(){
 let search=document.getElementById("search").value.trim().toLowerCase();
 let c=categories.find(x=>String(x.id)===String(selectedCategory));
 document.getElementById("stockheading").textContent=(c?catName(c):"")+" Stock";
 let rows=items.filter(x=>String(x.category_id)===String(selectedCategory))
-.filter(x=>!search||String(x.od).includes(search)||String(x.thickness).includes(search))
++.filter(x=>!search||(searchMode==="od"?Number(x.od)===Number(search):Number(x.thickness)===Number(search)))
 .sort((a,b)=>Number(a.od)-Number(b.od)||Number(a.thickness)-Number(b.thickness)||Number(a.length_m)-Number(b.length_m));
 document.getElementById("stockbody").innerHTML=rows.length?rows.map(x=>
 `<tr><td>${esc(x.od)}</td><td>${esc(x.thickness)}</td><td>${num(x.length_m)}</td><td><b>${num(x.pieces)}</b></td><td>${x.kg==null?"—":num(x.kg)}</td><td>${num(x.total_meters)}</td></tr>`
