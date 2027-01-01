@@ -372,7 +372,7 @@ await loadStock();
 msg("New stock size added successfully. Starting Pieces: 0.");
 }
 
-+function openMovement(type){
+function openMovement(type){
   let list=items.filter(x=>String(x.category_id)===String(selectedCategory));
 
   if(!list.length)return msg("No stock items available. Add a new size first.",true);
