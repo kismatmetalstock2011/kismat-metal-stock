@@ -209,7 +209,17 @@ margin:4px 0;
 <section id="movementModal" class="card hidden">
 <h3 id="movementTitle">BUY</h3>
 <label>Stock Item</label>
-<select id="itemSelect"></select>
+<label>OD</label>
+<input id="movementOD" list="movementODOptions"
+placeholder="Enter OD" oninput="updateMovementThickness()">
+<datalist id="movementODOptions"></datalist>
+
+<label>Thickness (mm)</label>
+<select id="movementThickness" onchange="selectMovementItem()">
+<option value="">Select Thickness</option>
+</select>
+
+<select id="itemSelect" hidden></select>
 <div class="grid">
 <div><label>Pieces (mandatory)</label><input id="movePieces" type="number" min="1" step="1"></div>
 <div><label>KG (optional)</label><input id="moveKg" type="number" min="0.001" step="0.001"></div>
@@ -362,21 +372,72 @@ await loadStock();
 msg("New stock size added successfully. Starting Pieces: 0.");
 }
 
-function openMovement(type){
-let list=items.filter(x=>String(x.category_id)===String(selectedCategory))
-.sort((a,b)=>Number(a.od)-Number(b.od)||Number(a.thickness)-Number(b.thickness)||Number(a.length_m)-Number(b.length_m));
-if(!list.length)return msg("No stock items available. Add a new size first.",true);
-movementType=type;
-document.getElementById("movementTitle").textContent=type==="purchase"?"BUY — Incoming Stock":"SALES — Outgoing Stock";
-document.getElementById("itemSelect").innerHTML=list.map(x=>
-`<option value="${esc(x.id)}">${esc(x.od)} OD / ${esc(x.thickness)} mm / ${esc(x.length_m)} m — ${esc(x.pieces)} pcs</option>`
-).join("");
-document.getElementById("movePieces").value="";
-document.getElementById("moveKg").value="";
-document.getElementById("party").value="";
-document.getElementById("challan").value="";
-document.getElementById("moveDate").value=new Date().toISOString().slice(0,10);
-document.getElementById("movementModal").classList.remove("hidden");
++function openMovement(type){
+  let list=items.filter(x=>String(x.category_id)===String(selectedCategory));
+
+  if(!list.length)return msg("No stock items available. Add a new size first.",true);
+
+  movementType=type;
+
+  document.getElementById("movementTitle").textContent=
+    type==="purchase"?"BUY — Incoming Stock":"SALES — Outgoing Stock";
+
+  let odList=[...new Set(list.map(x=>Number(x.od)))].sort((a,b)=>a-b);
+
+  document.getElementById("movementODOptions").innerHTML=
+    odList.map(od=>`<option value="${esc(od)}">`).join("");
+
+  document.getElementById("movementOD").value="";
+  document.getElementById("movementThickness").innerHTML=
+    '<option value="">Select Thickness</option>';
+
+  document.getElementById("itemSelect").innerHTML="";
+
+  document.getElementById("movePieces").value="";
+  document.getElementById("moveKg").value="";
+  document.getElementById("party").value="";
+  document.getElementById("challan").value="";
+  document.getElementById("moveDate").value=new Date().toISOString().slice(0,10);
+
+  document.getElementById("movementModal").classList.remove("hidden");
+}
+
+function updateMovementThickness(){
+  let od=Number(document.getElementById("movementOD").value);
+
+  let list=items.filter(x=>
+    String(x.category_id)===String(selectedCategory) &&
+    Number(x.od)===od
+  );
+
+  let thicknesses=[...new Set(list.map(x=>Number(x.thickness)))].sort((a,b)=>a-b);
+
+  document.getElementById("movementThickness").innerHTML=
+    '<option value="">Select Thickness</option>'+
+    thicknesses.map(t=>`<option value="${t}">${t} mm</option>`).join("");
+
+  document.getElementById("itemSelect").innerHTML="";
+}
+
+function selectMovementItem(){
+  let od=Number(document.getElementById("movementOD").value);
+  let thickness=Number(document.getElementById("movementThickness").value);
+
+  let found=items.filter(x=>
+    String(x.category_id)===String(selectedCategory) &&
+    Number(x.od)===od &&
+    Number(x.thickness)===thickness
+  );
+
+  if(found.length!==1){
+    document.getElementById("itemSelect").innerHTML="";
+    if(found.length>1)msg("This OD and Thickness has multiple pipe lengths. We need to select Length too.",true);
+    return;
+  }
+
+  document.getElementById("itemSelect").innerHTML=
+    `<option value="${found[0].id}" selected>${esc(found[0].od)} OD / ${esc(found[0].thickness)} mm</option>`;
+}
 }
 function closeMovement(){document.getElementById("movementModal").classList.add("hidden")}
 
