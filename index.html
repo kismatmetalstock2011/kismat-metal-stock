@@ -438,7 +438,7 @@ function selectMovementItem(){
   document.getElementById("itemSelect").innerHTML=
     `<option value="${found[0].id}" selected>${esc(found[0].od)} OD / ${esc(found[0].thickness)} mm</option>`;
 }
-}
+
 function closeMovement(){document.getElementById("movementModal").classList.add("hidden")}
 
 async function saveMovement(){
