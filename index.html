@@ -403,14 +403,26 @@ function openMovement(type){
 }
 
 function updateMovementThickness(){
-  let od=Number(document.getElementById("movementOD").value);
+  let odText=document.getElementById("movementOD").value.trim();
 
-  let list=items.filter(x=>
-    String(x.category_id)===String(selectedCategory) &&
-    Number(x.od)===od
+  let categoryItems=items.filter(x=>
+    String(x.category_id)===String(selectedCategory)
   );
 
-  let thicknesses=[...new Set(list.map(x=>Number(x.thickness)))].sort((a,b)=>a-b);
+  let ods=[...new Set(
+    categoryItems
+      .map(x=>String(x.od))
+      .filter(od=>od.startsWith(odText))
+  )].sort((a,b)=>Number(a)-Number(b));
+
+  document.getElementById("movementODOptions").innerHTML=
+    ods.map(od=>`<option value="${od}">`).join("");
+
+  let exactItems=categoryItems.filter(x=>String(x.od)===odText);
+
+  let thicknesses=[...new Set(
+    exactItems.map(x=>Number(x.thickness))
+  )].sort((a,b)=>a-b);
 
   document.getElementById("movementThickness").innerHTML=
     '<option value="">Select Thickness</option>'+
