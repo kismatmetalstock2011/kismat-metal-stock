@@ -322,7 +322,7 @@ let search=document.getElementById("search").value.trim().toLowerCase();
 let c=categories.find(x=>String(x.id)===String(selectedCategory));
 document.getElementById("stockheading").textContent=(c?catName(c):"")+" Stock";
 let rows=items.filter(x=>String(x.category_id)===String(selectedCategory))
-.filter(x=>!search||(searchMode==="od"?Number(x.od)===Number(search):Number(x.thickness)===Number(search)))
+.filter(x=>!search||(searchMode==="od"?Number(x.od)===Number(search):Number(x.thickness)===Number(search))))
 .sort((a,b)=>Number(a.od)-Number(b.od)||Number(a.thickness)-Number(b.thickness)||Number(a.length_m)-Number(b.length_m));
 document.getElementById("stockbody").innerHTML=rows.length?rows.map(x=>
 `<tr><td>${esc(x.od)}</td><td>${esc(x.thickness)}</td><td>${num(x.length_m)}</td><td><b>${num(x.pieces)}</b></td><td>${x.kg==null?"—":num(x.kg)}</td><td>${num(x.total_meters)}</td></tr>`
